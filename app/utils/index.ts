@@ -82,7 +82,7 @@ export function selectAvatar(cb: (url: string) => void) {
       const file = input.files[0]
       input.onchange = null
       input.remove()
-      createImageBitmap(file)
+      createImageBitmap(file!)
         .then((img) => {
           // 将图片转256x256的webp格式，节省空间
           const oc = new OffscreenCanvas(256, 256)
@@ -125,7 +125,7 @@ export function humanFileSize(bytes: number, decimals = 2): string {
   var dm = decimals || 2
   var sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']
   var i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + sizes[i]
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + (sizes[i] ?? '')
 }
 
 export function doDownloadFromHref(href: string, filename: string) {
@@ -218,17 +218,12 @@ export function getValFromLocalStorage<T>(key: string, defVal?: T): T | null {
 export async function calcMD5(file: File | Blob) {
   const hasher = CryptoJS.algo.MD5.create()
 
-  // 计算分片数量
   const sliceSize = 1024 * 1024
-  const count = file.size / sliceSize + 1
+  const count = Math.ceil(file.size / sliceSize)
   for (let i = 0; i < count; i++) {
     const ab = await file.slice(i * sliceSize, (i + 1) * sliceSize).arrayBuffer()
-    if (ab.byteLength > 0) {
-      // 计算哈希
-      hasher.update(CryptoJS.lib.WordArray.create(ab))
-    }
+    hasher.update(CryptoJS.lib.WordArray.create(ab))
   }
-  // 返回Hash值
   return hasher.finalize().toString(CryptoJS.enc.Base64)
 }
 
